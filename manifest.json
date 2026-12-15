@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "ClearTableDiff",
+  "version": "0.1.0",
+  "description": "Save web tables as CSV, compare snapshots by SKU or ID, and export changed rows with old and new values.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://api.polar.sh/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ClearTableDiff"
+  },
+  "background": { "service_worker": "background.js" },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

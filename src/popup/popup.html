@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ClearTableDiff</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon48.png" width="30" alt="" />ClearTableDiff<small
+        id="badge"
+        >Free</small
+      >
+    </header>
+    <main>
+      <div id="intro">
+        <h1>What changed?</h1>
+        <p>
+          Save a table as CSV or compare it with a previous snapshot by SKU or
+          ID.
+        </p>
+      </div>
+      <button class="primary" id="scan">Scan active tab tables</button>
+      <section id="current" hidden>
+        <label for="tables">Current table</label
+        ><select id="tables"></select>
+        <div id="sample" class="scroll"></div>
+        <p id="warning"></p>
+        <button id="snapshot">Export current table CSV · Free</button>
+      </section>
+      <section id="baseline" hidden>
+        <h2>Baseline</h2>
+        <div class="pair">
+          <button id="save">Save as baseline</button
+          ><button id="upload">Upload prior CSV</button>
+        </div>
+        <input type="file" hidden id="file" accept=".csv,text/csv" />
+        <p id="source"></p>
+        <button id="remove" class="link" hidden>Delete saved baseline</button>
+        <label hidden id="restore"
+          ><input type="checkbox" id="own" />CSV from ClearTableDiff (restore
+          escaped cells)</label
+        >
+      </section>
+      <section hidden id="compare">
+        <label for="key">Match rows by</label
+        ><select id="key"></select>
+        <div class="pair">
+          <label><input type="checkbox" id="spaces" />Ignore whitespace</label
+          ><label><input type="checkbox" id="fold" />Ignore case</label>
+        </div>
+        <button class="primary" id="run"></button>
+      </section>
+      <section hidden id="results">
+        <h2>Comparison</h2>
+        <div id="counts"></div>
+        <p id="drift"></p>
+        <div class="scroll" id="preview"></div>
+        <button class="primary" id="export">Export changed-row diff CSV</button>
+      </section>
+      <section id="unlock" hidden>
+        <h2>Unlock diff exports</h2>
+        <p>Unlimited diff exports for a one-time payment.</p>
+        <a
+          href="https://buy.polar.sh/polar_cl_5yThTtJgdbGsW6Hts0YcoFAnZTPKFuHkVNX8S0gXr48"
+          target="_blank"
+          rel="noreferrer"
+          >Buy on Polar · $29 once ↗</a
+        >
+        <form>
+          <input
+            id="license"
+            type="password"
+            autocomplete="off"
+            placeholder="CTDF- license key"
+            aria-label="License key"
+            required
+          /><button>Validate</button>
+        </form>
+        <small>Only your license key is sent to Polar for validation.</small>
+      </section>
+      <p role="alert" id="error"></p>
+    </main>
+    <footer>
+      <button class="link" id="activate" style="width: auto; margin: 0">
+        Enter license key
+      </button>
+      <span>10,000 rows per table</span>
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>
