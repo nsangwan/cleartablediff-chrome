@@ -19,7 +19,9 @@ ClearTableDiff processes website content and uploaded CSVs on your device. It do
 
 Saving a baseline stores the table, save time, site origin, table position and caption or heading in this browser's local extension storage. Pages on the same origin with matching table positions and labels share a baseline. Verify the baseline before comparing. Delete it with **Delete saved baseline** on that table or remove the extension to clear all extension storage. Uploaded files are read in popup memory. Downloaded files remain wherever you save them.
 
-When you select Validate, the extension sends your license key and the fixed organization ID over HTTPS to Polar, which also receives standard connection information such as your IP address. The extension stores only the successful unlock flag locally for licensing. Keep your purchase key to reactivate after a reinstall. Checkout opens Polar separately. See [Polar's privacy policy](https://polar.sh/legal/privacy).
+Firefox asks for permission to share authentication information when you select **Validate**. If you decline, scanning, comparisons and current-table CSV exports still work locally.
+
+For activation, the extension sends your license key and the fixed organization ID over HTTPS to Polar (`api.polar.sh`), which also receives standard connection information such as your IP address. The extension stores only the successful unlock flag in local extension storage for licensing. After reinstalling or switching browsers, re-enter the same `CTDF-` key from your Polar receipt. Checkout opens Polar separately. See [Polar's privacy policy](https://polar.sh/legal/privacy).
 
 No data is sold, used for advertising, credit decisions or unrelated purposes. Use and transfer of user data adheres to the Chrome Web Store User Data Policy, including Limited Use requirements.
 
@@ -29,7 +31,7 @@ Single purpose — compare user-selected web tables with snapshots and export th
 
 - **activeTab** grants temporary access to the tab the user invokes the extension on.
 - **scripting** runs the bundled table reader in the active main frame when Scan is clicked.
-- **storage** saves user-requested local baselines and the unlock flag and restricts storage to trusted extension contexts.
+- **storage** saves user-requested local baselines and the unlock flag. Chrome also restricts storage to trusted extension contexts.
 - `https://api.polar.sh/*` permits only the Polar API host for user-initiated license validation. Checkout is an ordinary link.
 - Disclose license key transmission as authentication information. Website content and imported data are processed locally. Payments are handled on Polar's site.
 

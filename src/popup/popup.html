@@ -75,9 +75,13 @@
             placeholder="CTDF- license key"
             aria-label="License key"
             required
-          /><button>Validate</button>
+          /><button id="validate" type="submit">Validate</button>
         </form>
-        <small>Only your license key is sent to Polar for validation.</small>
+        <small
+          >Activation sends your CTDF license key and standard HTTPS connection
+          metadata to Polar (api.polar.sh). No page URL, table content, or CSV
+          data ever leaves your browser.</small
+        >
       </section>
       <p role="alert" id="error"></p>
     </main>

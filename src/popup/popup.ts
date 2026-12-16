@@ -2,6 +2,7 @@ import { extractTables, type Capture, type Table } from "../core/extractTables";
 import { diffTables, suggestKeys, type Diff } from "../core/diffEngine";
 import { readSnapshot, snapshotCSV, diffCSV } from "../core/csv";
 import { validateLicense } from "../core/license";
+import { extension, requestActivationConsent } from "./browser";
 const el = (id: string) => document.getElementById(id)!;
 const input = (id: string) => el(id) as HTMLInputElement;
 const tables = el("tables") as HTMLSelectElement,
@@ -69,7 +70,7 @@ function updateKey() {
 }
 async function load() {
   const selected = current;
-  const saved = (await chrome.storage.local.get(slot))[slot] as
+  const saved = (await extension.storage.local.get(slot))[slot] as
     { table: Table; date: string } | undefined;
   if (current !== selected) return;
   show("remove", !!saved);
@@ -106,9 +107,12 @@ el("scan").onclick = guard(async () => {
   setBase();
   show("current", false);
   show("baseline", false);
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const [tab] = await extension.tabs.query({
+    active: true,
+    currentWindow: true,
+  });
   if (!tab?.id) throw Error("Open a web page first.");
-  const [result] = await chrome.scripting.executeScript({
+  const [result] = await extension.scripting.executeScript({
     target: { tabId: tab.id },
     func: extractTables,
   });
@@ -137,14 +141,14 @@ tables.onchange = guard(select);
 el("save").onclick = guard(async () => {
   const { headers, rows } = current;
   if (!el("remove").hidden && !confirm("Replace the saved baseline?")) return;
-  await chrome.storage.local.set({
+  await extension.storage.local.set({
     [slot]: { table: { headers, rows }, date: new Date().toLocaleString() },
   });
   show("restore", false);
   await load();
 });
 el("remove").onclick = guard(async () => {
-  await chrome.storage.local.remove(slot);
+  await extension.storage.local.remove(slot);
   show("remove", false);
   show("restore", false);
   setBase();
@@ -249,16 +253,25 @@ function activate() {
   show("unlock", false);
   input("license").value = "";
 }
-document.querySelector("form")!.onsubmit = (e) => {
+el("validate").onclick = (e) => {
   e.preventDefault();
+  if (!input("license").reportValidity()) return;
   void guard(async () => {
-    if (!(await validateLicense(input("license").value)))
+    const license = input("license").value;
+    if (!(await requestActivationConsent())) {
+      message(
+        "error",
+        "Activation canceled. You can still scan tables, compare snapshots and export current tables as CSV for free, all locally.",
+      );
+      return;
+    }
+    if (!(await validateLicense(license)))
       throw Error("License invalid or expired.");
-    await chrome.storage.local.set({ unlocked: true });
+    await extension.storage.local.set({ unlocked: true });
     activate();
   })();
 };
 void guard(async () => {
-  if ((await chrome.storage.local.get("unlocked")).unlocked === true)
+  if ((await extension.storage.local.get("unlocked")).unlocked === true)
     activate();
 })();

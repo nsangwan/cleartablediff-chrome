@@ -1,4 +1,5 @@
 const organization_id = "2ac2e0b7-0186-4cc8-bf1c-108d1e3171ab";
+const benefit_id = "eb2ef687-a9c2-4fb9-90ed-d6090b4e098e";
 export async function validateLicense(input: string) {
   const key = input.trim();
   if (!/^CTDF-\S+$/.test(key)) throw Error("Enter a CTDF- license key.");
@@ -19,6 +20,10 @@ export async function validateLicense(input: string) {
   return (
     result?.status === "granted" &&
     result.organization_id === organization_id &&
-    (result.expires_at === null || Date.parse(result.expires_at) > Date.now())
+    result.benefit_id === benefit_id &&
+    (!result.key || result.key === key) &&
+    (result.expires_at === null ||
+      result.expires_at === undefined ||
+      Date.parse(result.expires_at) > Date.now())
   );
 }
