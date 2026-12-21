@@ -1,58 +1,74 @@
-import { it, expect, vi, afterEach } from "vitest";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { it, expect, vi, afterEach, beforeEach } from "vitest";
+import issuer from "../src/core/issuer.json";
 import { validateLicense } from "../src/core/license";
-const organization_id = "2ac2e0b7-0186-4cc8-bf1c-108d1e3171ab";
-const benefit_id = "eb2ef687-a9c2-4fb9-90ed-d6090b4e098e";
-const granted = {
-  organization_id,
-  benefit_id,
-  status: "granted",
-  expires_at: null,
-};
-function mock(data: object, status = 200) {
-  const fn = vi.fn(async () => Response.json(data, { status }));
-  vi.stubGlobal("fetch", fn);
-  return fn;
-}
+
+const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+const fetchSpy = vi.fn();
+beforeEach(() => {
+  vi.stubGlobal("fetch", fetchSpy);
+  issuer.spki = publicKey
+    .export({ type: "spki", format: "der" })
+    .toString("base64url");
+});
 afterEach(() => {
   vi.unstubAllGlobals();
+  expect(fetchSpy).not.toHaveBeenCalled();
 });
-it("sends only the key and organization to Polar", async () => {
-  const fn = mock(granted);
-  expect(await validateLicense(" CTDF-abc ")).toBe(true);
-  expect(fn).toHaveBeenCalledWith(
-    "https://api.polar.sh/v1/customer-portal/license-keys/validate",
-    expect.objectContaining({
-      method: "POST",
-      body: JSON.stringify({ key: "CTDF-abc", organization_id }),
-    }),
+const claims = {
+  product: "cleartablediff",
+  id: "test",
+  issuedAt: Date.now() - 10000,
+};
+function signed(fields = {}, key = privateKey) {
+  const bytes = Buffer.from(JSON.stringify({ ...claims, ...fields }));
+  return (
+    "CTDF-" +
+    bytes.toString("base64url") +
+    "." +
+    sign(null, bytes, key).toString("base64url")
   );
-});
-it("rejects wrong prefix locally", async () => {
-  const fn = mock(granted);
-  await expect(validateLicense("OTHER-1")).rejects.toThrow();
-  expect(fn).not.toHaveBeenCalled();
+}
+it("accepts lifetime and temporary keys offline", async () => {
+  expect(await validateLicense(" " + signed() + " ")).toBe(true);
+  expect(
+    await validateLicense(
+      signed({ buyer: "review", expiresAt: Date.now() + 60000 }),
+    ),
+  ).toBe(true);
 });
 it.each([
-  { status: "revoked" },
-  { organization_id: "wrong" },
-  { benefit_id: "wrong" },
-  { benefit_id: undefined },
-  { key: "CTDF-other" },
-  { expires_at: "2000-01-01" },
-  { expires_at: "bad" },
-])("fails closed for %j", async (change) => {
-  mock({ ...granted, ...change });
-  expect(await validateLicense("CTDF-x")).toBe(false);
+  { product: "other" },
+  { id: "" },
+  { issuedAt: Date.now() + 60000 },
+  { expiresAt: Date.now() - 1 },
+  { expiresAt: null },
+  { issuedAt: "yesterday" },
+])("rejects signed invalid claims %j", async (fields) => {
+  expect(await validateLicense(signed(fields))).toBe(false);
 });
-it("accepts a matching echoed key with no expiry field", async () => {
-  mock({ ...granted, key: "CTDF-x", expires_at: undefined });
-  expect(await validateLicense(" CTDF-x ")).toBe(true);
+it("rejects tampering and other issuers", async () => {
+  const [body, sig] = signed().split(".");
+  expect(
+    await validateLicense(signed({ id: "other" }).split(".")[0] + "." + sig),
+  ).toBe(false);
+  expect(
+    await validateLicense(
+      body + "." + (sig[0] === "a" ? "b" : "a") + sig.slice(1),
+    ),
+  ).toBe(false);
+  expect(
+    await validateLicense(
+      signed({}, generateKeyPairSync("ed25519").privateKey),
+    ),
+  ).toBe(false);
 });
-it("handles unknown key", async () => {
-  mock({}, 404);
-  expect(await validateLicense("CTDF-x")).toBe(false);
-});
-it("handles outages", async () => {
-  mock({}, 503);
-  await expect(validateLicense("CTDF-x")).rejects.toThrow();
+it.each([
+  "",
+  "CTDF-old",
+  "CTDF-!.bad",
+  "CTDF-A." + "A".repeat(86),
+  signed() + ".extra",
+])("rejects malformed input", async (key) => {
+  expect(await validateLicense(key)).toBe(false);
 });

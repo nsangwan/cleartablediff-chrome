@@ -2,7 +2,7 @@ import { extractTables, type Capture, type Table } from "../core/extractTables";
 import { diffTables, suggestKeys, type Diff } from "../core/diffEngine";
 import { readSnapshot, snapshotCSV, diffCSV } from "../core/csv";
 import { validateLicense } from "../core/license";
-import { extension, requestActivationConsent } from "./browser";
+import { extension } from "./browser";
 const el = (id: string) => document.getElementById(id)!;
 const input = (id: string) => el(id) as HTMLInputElement;
 const tables = el("tables") as HTMLSelectElement,
@@ -13,7 +13,7 @@ let captures: Capture[] = [],
   diff: Diff | undefined,
   slot = "",
   uploaded = "",
-  licensed = false;
+  licensed = "";
 function show(id: string, on = true) {
   el(id).hidden = !on;
 }
@@ -242,12 +242,16 @@ function unlock() {
   el("unlock").scrollIntoView();
 }
 el("activate").onclick = unlock;
-el("export").onclick = guard(() => {
-  if (!licensed) return unlock();
+el("export").onclick = guard(async () => {
+  if (!(await validateLicense(licensed))) {
+    message("badge", "Free");
+    show("activate");
+    return unlock();
+  }
   if (diff) download("diff", diffCSV(diff));
 });
-function activate() {
-  licensed = true;
+function activate(license: string) {
+  licensed = license;
   message("badge", "Pro");
   show("activate", false);
   show("unlock", false);
@@ -257,21 +261,15 @@ el("validate").onclick = (e) => {
   e.preventDefault();
   if (!input("license").reportValidity()) return;
   void guard(async () => {
-    const license = input("license").value;
-    if (!(await requestActivationConsent())) {
-      message(
-        "error",
-        "Activation canceled. You can still scan tables, compare snapshots and export current tables as CSV for free, all locally.",
-      );
-      return;
-    }
+    const license = input("license").value.trim();
     if (!(await validateLicense(license)))
-      throw Error("License invalid or expired.");
-    await extension.storage.local.set({ unlocked: true });
-    activate();
+      throw Error("License invalid or expired. Enter a signed CTDF- key.");
+    await extension.storage.local.set({ license });
+    activate(license);
   })();
 };
 void guard(async () => {
-  if ((await extension.storage.local.get("unlocked")).unlocked === true)
-    activate();
+  const { license } = await extension.storage.local.get("license");
+  if (typeof license === "string" && (await validateLicense(license)))
+    activate(license);
 })();

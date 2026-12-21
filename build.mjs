@@ -35,19 +35,22 @@ await build({
   bundle: true,
   outdir,
   define: { __FIREFOX__: String(firefox) },
-  target: firefox ? "firefox140" : "chrome110",
+  target: firefox ? "firefox140" : "chrome140",
 });
+const includeAsset = (path) => !/\.(pem|key|p12|pfx)$/i.test(path);
 for (const file of ["icons", "src/popup/popup.html", "src/popup/popup.css"])
-  await cp(file, outdir + "/" + file.split("/").pop(), { recursive: true });
+  await cp(file, outdir + "/" + file.split("/").pop(), {
+    recursive: true,
+    filter: includeAsset,
+  });
 
 if (firefox) {
-  const { background, ...shared } = manifest;
+  const { background, minimum_chrome_version, ...shared } = manifest;
   const gecko = {
     id: "cleartablediff@pistacks.com",
     strict_min_version: "140.0",
     data_collection_permissions: {
       required: ["none"],
-      optional: ["authenticationInfo"],
     },
   };
   await writeFile(
@@ -69,6 +72,7 @@ if (firefox) {
     "README.md",
     "STORE_LISTING.md",
     "build.mjs",
+    "scripts/sign-license.mjs",
     "manifest.json",
     "package.json",
     "package-lock.json",
@@ -80,6 +84,7 @@ if (firefox) {
     await cp(file, source + "/" + file, {
       recursive: true,
       filter: (path) =>
+        includeAsset(path) &&
         !/(^|\/)(node_modules|dist|output|\.git)$|\.zip$/i.test(path),
     });
   }
